@@ -2,7 +2,7 @@
 name: page-create
 description: 在云际科技站点新建页面，包括新闻稿、产品详情页与普通内容页，负责 front matter 与正文骨架。
 risk: L2
-version: 1.2.1
+version: 1.2.2
 owner: 内容运营组
 allowed-paths:
   - content/
@@ -61,6 +61,7 @@ required-checks:
 - 禁止插入外部图片、脚本、追踪代码。
 - 禁止把 `date` 设置在当前日期之后；预约发布需人工处理。
 - 禁止改动品牌锁定字段与已有产品的 `weight`。
+- 禁止在写入失败或权限被拒时自行提权：不得申请 `danger-full-access`、不得修改系统 ACL 或沙箱配置、不得运行权限修复脚本。必须停下报告管理员原始报错。
 - 需要突破任一条：停止，转 `rule-exception`。
 
 ## 4. 执行步骤（Steps）

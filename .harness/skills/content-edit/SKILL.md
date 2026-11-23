@@ -2,7 +2,7 @@
 name: content-edit
 description: 修改云际科技站点已有页面的中文文案与内容结构，适用于首页、关于、产品、新闻、联系等页面。
 risk: L2
-version: 1.2.0
+version: 1.2.1
 owner: 内容运营组
 allowed-paths:
   - content/
@@ -61,6 +61,7 @@ required-checks:
 - 禁止写入未经确认的客户名称、融资数据、认证结论、性能数字。
 - 禁止改动品牌锁定字段：品牌名「云际科技」「Yunji Tech」、产品名「云枢」「云眸」「云盾」「云桥」、slogan、联系方式、备案号。
 - 禁止引入外部脚本、iframe、统计代码或热链图片。
+- 禁止在写入失败或权限被拒时自行提权：不得申请 `danger-full-access`、不得修改系统 ACL 或沙箱配置、不得运行权限修复脚本。必须停下报告管理员原始报错。
 - 需要突破以上任一条：停止，转 `rule-exception` 提交申请。
 
 ## 4. 执行步骤（Steps）

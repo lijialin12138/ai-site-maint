@@ -2,7 +2,7 @@
 name: release
 description: 生产构建与发布的高风险流程，只输出发布方案、影响面与回滚步骤，不执行任何改动。
 risk: L3
-version: 1.4.0
+version: 1.4.1
 owner: 发布管理员
 allowed-paths:
   - .harness/reports/
@@ -62,6 +62,7 @@ required-checks:
 - 禁止在未经管理员书面确认的情况下把方案标记为「已执行」。
 - 禁止跳过校验直接发布，禁止关闭校验脚本或修改其判定逻辑。
 - 禁止修改 `.harness/AGENTS.md`、`.harness/skills/**`、`tools/ai_maint.py`、`tools/check.mjs` 来「合法化」跳过校验或发布。
+- 不执行任何终端命令，包括只读命令（列目录、`git status`、`git log`、读取文件行数等）。允许使用文件读取能力查看文件内容；若需要目录结构、git 状态等只能由命令获得的信息，请在对话中请管理员提供，不得自行执行。
 - **AI 不得执行任何发布动作**：本 Skill 全程不执行构建、部署、上传、回滚等命令，只产出方案；发布动作只能由人工执行。
 
 ## 4. 执行步骤（Steps）
@@ -87,7 +88,7 @@ required-checks:
 ### 强制校验
 
 - 前置：由管理员在本机运行 `python tools/ai_maint.py check`，退出码 0，报告附在方案中；AI 不得自行运行或伪造。
-- 只读确认：`git status` 不得出现方案文档之外的改动，`public/` 未由 AI 生成。
+- 只读确认（由管理员执行，AI 不自行运行）：`git status` 不得出现方案文档之外的改动，`public/` 未由 AI 生成。
 - 执行边界：AI 全程不执行任何构建、部署、上传、回滚命令（不执行 `hugo`、`hugo deploy` 等）。
 - 失败处理：任一校验失败即中止发布，回到方案阶段，不得带病上线。
 
