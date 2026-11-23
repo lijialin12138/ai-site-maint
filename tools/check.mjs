@@ -175,8 +175,11 @@ function checkConfig() {
     if (!raw.includes(token)) messages.push(`配置缺少品牌项：${token}`);
   }
   if (!raw.includes("baseURL")) messages.push("配置缺少 baseURL");
-  for (const token of ['languageCode = "zh-cn"', 'defaultContentLanguage = "zh-cn"']) {
-    if (!raw.includes(token)) messages.push(`配置缺少语言项：${token}`);
+  if (!raw.includes('defaultContentLanguage = "zh-cn"')) {
+    messages.push('配置缺少语言项：defaultContentLanguage = "zh-cn"');
+  }
+  if (!raw.includes('languageCode = "zh-cn"') && !raw.includes('locale = "zh-cn"')) {
+    messages.push('配置缺少语言项：languageCode = "zh-cn" 或 locale = "zh-cn"（二选一）');
   }
   record("站点配置", messages.length === 0, messages);
 }
