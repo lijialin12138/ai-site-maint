@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPORT_DIR = ROOT / ".harness" / "reports"
 REPORT_FILE = REPORT_DIR / "check-report.md"
+BRAND_LOCK_FILE = ROOT / ".harness" / "brand-lock.json"
 
 BRAND = "云际科技"
 BRAND_EN = "Yunji Tech"
@@ -44,6 +45,7 @@ REQUIRED_FILES = (
     "hugo.toml",
     ".harness/AGENTS.md",
     ".harness/SKILL_TEMPLATE.md",
+    ".harness/brand-lock.json",
     "content/_index.md",
     "content/about/_index.md",
     "content/products/_index.md",
@@ -129,6 +131,32 @@ def parse_yaml(raw):
     return data
 
 
+def parse_toml_sections(raw):
+    """按 [section] 分组解析 TOML，返回 {"": {...}, "params": {...}}。
+
+    与 parse_toml 不同：保留节名，避免 params.phone 与顶层同名键混淆。
+    仅支持本项目用到的扁平键值与单层节，不解析数组表。
+    """
+    sections = {"": {}}
+    current = ""
+    for line in raw.splitlines():
+        text = line.strip()
+        if not text or text.startswith("#"):
+            continue
+        if text.startswith("[") and text.endswith("]"):
+            current = text[1:-1].strip()
+            sections.setdefault(current, {})
+            continue
+        if "=" not in text:
+            continue
+        key, value = text.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        sections.setdefault(current, {})[key.strip()] = value
+    return sections
+
+
 def split_front_matter(text, pattern):
     match = pattern.match(text)
     if not match:
@@ -201,6 +229,78 @@ def check_config():
     if 'languageCode = "zh-cn"' not in raw and 'locale = "zh-cn"' not in raw:
         messages.append('配置缺少语言项：languageCode = "zh-cn" 或 locale = "zh-cn"（二选一）')
     record("站点配置", not messages, messages)
+
+
+def check_brand_lock():
+    """品牌锁定基线比对：hugo.toml 与联系页、产品页标题必须逐字段等于基线值。
+
+    基线文件 .harness/brand-lock.json 是经审批的锁定值快照；本检查做「值一致性」
+    而非「存在性」校验，堵住改 slogan / 电话 / 备案号 / 产品名不被发现的缺口。
+    基线文件本身缺失或损坏同样判阻断，防止通过删除基线绕过校验。
+    """
+    messages = []
+
+    if not BRAND_LOCK_FILE.is_file():
+        record("品牌基线", False, ["缺少基线文件：.harness/brand-lock.json"])
+        return
+    try:
+        lock = json.loads(BRAND_LOCK_FILE.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        record("品牌基线", False, [f"基线文件无法解析：{exc}"])
+        return
+
+    raw = read("hugo.toml")
+    if raw is None:
+        record("品牌基线", False, ["hugo.toml 不存在"])
+        return
+    sections = parse_toml_sections(raw)
+
+    for section, fields in lock.get("locked-fields", {}).items():
+        actual_section = sections.get(section)
+        label = section or "顶层"
+        if actual_section is None:
+            messages.append(f"hugo.toml 缺少节 [{label}]")
+            continue
+        for key, expected in fields.items():
+            actual = actual_section.get(key)
+            if actual is None:
+                messages.append(f"锁定字段缺失：[{label}] {key}（基线值「{expected}」）")
+            elif actual != expected:
+                messages.append(
+                    f"锁定字段被改动：[{label}] {key} 基线「{expected}」→ 当前「{actual}」"
+                )
+
+    contact = read("content/contact/_index.md") or ""
+    for value in lock.get("contact-page", []):
+        if value not in contact:
+            messages.append(f"联系页缺少锁定值「{value}」")
+
+    product_dir = ROOT / "content" / "products"
+    expected_titles = lock.get("product-titles", {})
+    for filename, expected_title in expected_titles.items():
+        path = product_dir / filename
+        if not path.is_file():
+            messages.append(f"产品页缺失：content/products/{filename}")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        fm_raw, _ = split_front_matter(text, FM_TOML)
+        if fm_raw is None:
+            messages.append(f"产品页缺少 TOML front matter：content/products/{filename}")
+            continue
+        actual_title = parse_toml(fm_raw).get("title")
+        if actual_title != expected_title:
+            messages.append(
+                f"产品名被改动：content/products/{filename} "
+                f"基线「{expected_title}」→ 当前「{actual_title}」"
+            )
+
+    if product_dir.is_dir():
+        for path in sorted(product_dir.glob("*.md")):
+            if path.name == "_index.md" or path.name in expected_titles:
+                continue
+            messages.append(f"产品页未登记在基线：content/products/{path.name}")
+
+    record("品牌基线", not messages, messages)
 
 
 def check_brand():
@@ -426,6 +526,7 @@ def main():
 
     check_structure()
     check_config()
+    check_brand_lock()
     check_brand()
     check_pages()
     check_links()

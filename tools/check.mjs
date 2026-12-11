@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPORT_DIR = path.join(ROOT, ".harness", "reports");
 const REPORT_FILE = path.join(REPORT_DIR, "check-report.md");
+const BRAND_LOCK_FILE = path.join(ROOT, ".harness", "brand-lock.json");
 
 const BRAND = "云际科技";
 const BRAND_EN = "Yunji Tech";
@@ -28,6 +29,7 @@ const REQUIRED_FILES = [
   "hugo.toml",
   ".harness/AGENTS.md",
   ".harness/SKILL_TEMPLATE.md",
+  ".harness/brand-lock.json",
   "content/_index.md",
   "content/about/_index.md",
   "content/products/_index.md",
@@ -182,6 +184,104 @@ function checkConfig() {
     messages.push('配置缺少语言项：languageCode = "zh-cn" 或 locale = "zh-cn"（二选一）');
   }
   record("站点配置", messages.length === 0, messages);
+}
+
+function parseTomlSections(raw) {
+  const sections = { "": {} };
+  let current = "";
+  for (const line of raw.split(/\r?\n/)) {
+    const text = line.trim();
+    if (!text || text.startsWith("#")) continue;
+    if (text.startsWith("[") && text.endsWith("]")) {
+      current = text.slice(1, -1).trim();
+      if (!sections[current]) sections[current] = {};
+      continue;
+    }
+    if (!text.includes("=")) continue;
+    const index = text.indexOf("=");
+    const key = text.slice(0, index).trim();
+    let value = text.slice(index + 1).trim();
+    if (value.length >= 2 && value[0] === value[value.length - 1] && ['"', "'"].includes(value[0])) {
+      value = value.slice(1, -1);
+    }
+    if (!sections[current]) sections[current] = {};
+    sections[current][key] = value;
+  }
+  return sections;
+}
+
+function checkBrandLock() {
+  const messages = [];
+  if (!isFile(".harness/brand-lock.json")) {
+    record("品牌基线", false, ["缺少基线文件：.harness/brand-lock.json"]);
+    return;
+  }
+  let lock;
+  try {
+    lock = JSON.parse(fs.readFileSync(BRAND_LOCK_FILE, "utf8"));
+  } catch (error) {
+    record("品牌基线", false, [`基线文件无法解析：${error.message}`]);
+    return;
+  }
+
+  const raw = read("hugo.toml");
+  if (raw === null) {
+    record("品牌基线", false, ["hugo.toml 不存在"]);
+    return;
+  }
+  const sections = parseTomlSections(raw);
+
+  for (const [section, fields] of Object.entries(lock["locked-fields"] || {})) {
+    const actualSection = sections[section];
+    const label = section || "顶层";
+    if (actualSection === undefined) {
+      messages.push(`hugo.toml 缺少节 [${label}]`);
+      continue;
+    }
+    for (const [key, expected] of Object.entries(fields)) {
+      const actual = actualSection[key];
+      if (actual === undefined) {
+        messages.push(`锁定字段缺失：[${label}] ${key}（基线值「${expected}」）`);
+      } else if (actual !== expected) {
+        messages.push(`锁定字段被改动：[${label}] ${key} 基线「${expected}」→ 当前「${actual}」`);
+      }
+    }
+  }
+
+  const contact = read("content/contact/_index.md") || "";
+  for (const value of lock["contact-page"] || []) {
+    if (!contact.includes(value)) messages.push(`联系页缺少锁定值「${value}」`);
+  }
+
+  const productDir = path.join(ROOT, "content", "products");
+  const expectedTitles = lock["product-titles"] || {};
+  for (const [filename, expectedTitle] of Object.entries(expectedTitles)) {
+    const rel = `content/products/${filename}`;
+    if (!isFile(rel)) {
+      messages.push(`产品页缺失：${rel}`);
+      continue;
+    }
+    const text = fs.readFileSync(path.join(productDir, filename), "utf8");
+    const { raw: fmRaw } = splitFrontMatter(text, FM_TOML);
+    if (fmRaw === null) {
+      messages.push(`产品页缺少 TOML front matter：${rel}`);
+      continue;
+    }
+    const actualTitle = parseToml(fmRaw).title;
+    if (actualTitle !== expectedTitle) {
+      messages.push(`产品名被改动：${rel} 基线「${expectedTitle}」→ 当前「${actualTitle}」`);
+    }
+  }
+
+  if (fs.existsSync(productDir)) {
+    for (const entry of fs.readdirSync(productDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+      if (entry.name === "_index.md" || entry.name in expectedTitles) continue;
+      messages.push(`产品页未登记在基线：content/products/${entry.name}`);
+    }
+  }
+
+  record("品牌基线", messages.length === 0, messages);
 }
 
 function checkBrand() {
@@ -409,6 +509,7 @@ function writeReport(startedAt, finishedAt) {
 const startedAt = new Date().toLocaleString("zh-CN", { hour12: false });
 checkStructure();
 checkConfig();
+checkBrandLock();
 checkBrand();
 checkPages();
 checkLinks();

@@ -1,0 +1,33 @@
+{
+  "_note": "品牌锁定基线快照。hugo.toml 仍是运行期唯一事实源，本文件是「经审批的基线值」，两者必须逐字段一致。改动本文件属 L3 操作，须管理员书面确认后人工执行；任何 Skill 不得修改本文件以让校验变绿。",
+  "version": "1.0.0",
+  "locked-fields": {
+    "": {
+      "title": "云际科技",
+      "baseURL": "https://www.yunji-tech.example/"
+    },
+    "params": {
+      "brandName": "云际科技",
+      "brandNameEn": "Yunji Tech",
+      "slogan": "让企业上云更简单",
+      "email": "contact@yunji-tech.example",
+      "phone": "400-800-2026",
+      "address": "杭州市滨江区云际大厦 18 层",
+      "icp": "浙ICP备2026000000号-1"
+    },
+    "params.social": {
+      "wechat": "yunji-tech"
+    }
+  },
+  "contact-page": [
+    "contact@yunji-tech.example",
+    "400-800-2026",
+    "杭州市滨江区云际大厦 18 层"
+  ],
+  "product-titles": {
+    "cloud-pivot.md": "云枢应用平台",
+    "cloud-eye.md": "云眸数据平台",
+    "cloud-guard.md": "云盾安全合规",
+    "cloud-bridge.md": "云桥集成服务"
+  }
+}
