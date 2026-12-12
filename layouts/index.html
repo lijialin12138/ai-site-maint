@@ -5,8 +5,8 @@
     <h1>{{ site.Params.slogan }}</h1>
     <p class="hero-lead">{{ site.Params.description }}</p>
     <div class="hero-actions">
-      <a class="btn btn--primary" href="{{ "/products/" | relURL }}">了解产品</a>
-      <a class="btn btn--ghost" href="{{ "/contact/" | relURL }}">预约咨询</a>
+      <a class="btn btn--primary" href="{{ (site.GetPage "/products").RelPermalink }}">了解产品</a>
+      <a class="btn btn--ghost" href="{{ (site.GetPage "/contact").RelPermalink }}">预约咨询</a>
     </div>
     <dl class="hero-stats">
       <div><dt>服务企业</dt><dd>1200+</dd></div>
@@ -50,7 +50,7 @@
         <p class="eyebrow">产品矩阵</p>
         <h2>为成长型企业准备的云产品</h2>
       </div>
-      <a class="text-link" href="{{ "/products/" | relURL }}">查看全部产品 →</a>
+      <a class="text-link" href="{{ (site.GetPage "/products").RelPermalink }}">查看全部产品 →</a>
     </div>
     <div class="grid grid--3">
       {{ range first 3 (where site.RegularPages "Section" "products") }}
@@ -71,7 +71,7 @@
         <p class="eyebrow">新闻动态</p>
         <h2>{{ site.Params.brandName }}最新进展</h2>
       </div>
-      <a class="text-link" href="{{ "/news/" | relURL }}">全部新闻 →</a>
+      <a class="text-link" href="{{ (site.GetPage "/news").RelPermalink }}">全部新闻 →</a>
     </div>
     <ul class="news-list">
       {{ range first 3 (where site.RegularPages "Section" "news") }}
@@ -90,7 +90,7 @@
       <h2>准备好开启云上增长了吗？</h2>
       <p>留下您的业务目标，我们会在一个工作日内安排架构师对接。</p>
     </div>
-    <a class="btn btn--primary" href="{{ "/contact/" | relURL }}">立即联系</a>
+    <a class="btn btn--primary" href="{{ (site.GetPage "/contact").RelPermalink }}">立即联系</a>
   </div>
 </section>
 {{ end }}

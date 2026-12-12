@@ -406,6 +406,8 @@ def check_links():
         for line_no, line in enumerate(body.splitlines(), start=1):
             for target in LINK_RE.findall(line):
                 target = target.strip()
+                if target.startswith("{{<") or target.startswith("{{%"):
+                    continue
                 if target.startswith("#"):
                     continue
                 exists = page_exists(target)

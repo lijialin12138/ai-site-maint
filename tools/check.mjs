@@ -388,6 +388,7 @@ function checkLinks() {
       const matches = line.matchAll(LINK_RE);
       for (const match of matches) {
         const target = match[1].trim();
+        if (target.startsWith("{{<") || target.startsWith("{{%")) continue;
         if (target.startsWith("#")) continue;
         const exists = pageExists(target);
         if (exists === false) {
